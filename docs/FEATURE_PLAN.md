@@ -1,56 +1,52 @@
-# Feature Development Plan
+# Orca 专家 Bot 开发计划
 
-Status: Proposed | Version: 0.1 | Upstream: [stablyai/orca](https://github.com/stablyai/orca)
+状态：提案　｜　版本：0.1　｜　上游项目：[stablyai/orca](https://github.com/stablyai/orca)
 
-## 1. Product vision
+## 1. 产品目标
 
-Extend Orca into a unified autonomous software engineering environment. Keep Orca's existing development experience and integrate persistent expert Bots, reusable templates, engineering resources, and controlled delivery workflows. The product name is intentionally undecided; use `orca` as the repository name for now.
+让同一个 Orca Bot 既能与开发者交互，也能接收 Multica 派发的任务。开发者从模板创建领域专家 Bot，为它绑定项目、模块和台架。Bot 在指定仓库中修改代码，按项目登记的方法完成编译、部署、验证和独立评审，最后创建 PR，由人决定是否合并。仓库暂用 `orca`，产品名称待定。
 
-The same Bot must support interactive standalone use and externally dispatched tasks from Multica. A task can progress from analysis and coding through build, deployment, verification, independent review, and pull request creation. Never auto-merge.
+## 2. 架构原则
 
-## 2. Architecture principles
+- 一个 Bot 对应一个领域专家，沿用 Orca 的 Bot 身份、会话和生命周期。运行时可替换，工作区、编辑器、Git、MCP 和任务编排优先复用上游实现。
+- 模板提供初始角色、技能和知识。实例拥有自己的项目绑定、经验和资产，模板升级前可预览差异。
+- Harness 约束可操作的仓库、目录、工具和工程方法。Workflow 编排必须执行的阶段。MCP 提供工具接口，台架提供物理验证资源。
+- 本地提交与 Multica 派单共用执行路径。任务标识、状态和证据独立持久化，关闭界面后仍可查询。
+- Docker 部署应提供可独立运行的无界面服务。先核对上游服务端和客户端的兼容性，再决定需要补充哪些组件。
+- 以固定版本的上游源码为依据确认扩展点，每次变更保持小而可审查。公开示例使用虚构项目和台架，排除公司源码、凭据、内网地址、专有知识和真实设备标识。
 
-- Bot is the domain expert; do not create a duplicate expert system.
-- Template defines reusable initial capabilities; Bot instance owns its project-specific assets and experience.
-- Agent runtime is replaceable; reuse Orca's sessions, workspaces, orchestration, editor, Git and MCP features where supported.
-- Harness defines enforceable constraints, Workflow defines mandatory execution stages, MCP exposes tools, and Bench represents physical verification resources.
-- One task execution path for local and Multica-originated tasks. Persist task identities, state and evidence independently of UI lifecycle.
-- Docker server deployment is a first-class requirement, not a desktop GUI wrapped in a container.
-- Keep upstream-compatible changes small; validate extension points against the actual source before implementing.
-- No company-specific source, credentials, internal URLs, proprietary knowledge, or real bench identifiers in this public fork. Use synthetic examples only.
+## 3. 功能清单与验收标准
 
-## 3. Feature backlog
+P0 表示工程基础或强制约束，P1 补齐端到端交付能力，P2 支持经验积累和模板共享。相同优先级的功能可分多个 PR 交付。
 
-| ID | Feature | Priority | Acceptance criteria |
+| 编号 | 功能 | 优先级 | 验收标准 |
 |---|---|---|---|
-| F01 | Docker deployment | P0 | Build a pinned image; compose starts a headless service; persistent configuration, Bots, assets and task state survive recreation; health check, non-root defaults, graceful shutdown. Confirm upstream server/client compatibility before adding a Web UI. |
-| F02 | User settings | P0 | Configure execution host, paths, proxy, runtime, tools and credential references; validate and persist settings; expose diagnostics; keep secrets outside exported settings. |
-| F03 | Multica integration | P0 | Detect/configure CLI, server, authentication, workspace, daemon lifecycle and runtime profile; validate protocol compatibility; map external task IDs to local tasks; report progress, errors and results without duplicate execution. |
-| F04 | Built-in MCP catalog | P0 | Extend existing Orca MCP management with versioned catalog, install/configure/test controls and per-Bot authorization; register safe read-only defaults; write/flash/shell operations are opt-in and policy controlled. |
-| F05 | Bot templates | P0 | Create Bot from a versioned template or blank template; preview identity, instructions, knowledge, skills, MCP dependencies and workflow; bind environment separately; save a Bot as a sanitized template; preview upgrades without overwriting local assets. |
-| F06 | Bot engineering profile | P0 | Extend existing Bot with domain, parent/peer relationships, modules, permitted MCPs, harness, workflow, bench pool and Multica mapping; reuse existing Bot identity and lifecycle. |
-| F07 | Bot asset manager | P0 | Persistent, runtime-independent assets; tree browse, edit, search, history, versioning, rollback and import/export; Git-backed structured files; separate large artifacts and credentials. |
-| F08 | Asset resolver | P0 | Resolve versioned global/project/template/Bot/module assets, references and task context; track provenance and immutable task snapshots; prevent permission widening by inherited assets. |
-| F09 | Bot collaboration | P1 | Delegate structured tasks to authorized Bots/Workers; propagate dependencies, status, artifacts, errors and cancellation; avoid duplicate scheduling and circular delegation. |
-| F10 | Project manager | P0 | Configure projects, source roots, manifests and fixed revisions; validate repo multi-repository topology; support isolated task workspaces without copying the entire source tree unnecessarily. |
-| F11 | Module manager | P0 | Configure source paths, owner Bot, dependencies, build method, artifact, deploy destination, process/log paths and verification; distinguish individually deployable modules from image-only modules; validate dependency cycles. |
-| F12 | Harness manager | P0 | Resolve global/project/domain/Bot/module rules, pin versions and inject relevant context and registered engineering methods; reject conflicts and unauthorized overrides. |
-| F13 | Policy guard | P0 | Enforce writable repository/path allowlists, tool permissions and controlled execution outside the LLM; isolate credentials; reject forbidden commands and direct side-effect bypasses; record audit decisions. |
-| F14 | Bench manager | P0 | CRUD for bench profiles and drivers; SSH/ADB/Telnet/BMP/SCP connection settings; capability labels, health checks, exclusive leases, queue, cleanup and safe recovery; require explicit permission for flash. |
-| F15 | Workflow designer | P1 | Visual system/domain/module workflows; Bot, Agent, MCP, script, build, deploy, test, condition, parallel, approval, review and delivery nodes; validate graphs; compile to executable definitions and reuse Orca orchestration. |
-| F16 | Engineering task lifecycle | P1 | Local and Multica submission share execution; durable state, bounded retry, cancellation, resume, failure classification and reconciliation; avoid repeating non-idempotent deployment; support user feedback and approval. |
-| F17 | Quality gates | P0 | Registered build, required verification and independent review must pass for the exact revision/artifact before PR; no auto-merge; missing configuration blocks delivery rather than silently skipping checks. |
-| F18 | Execution trace and evidence | P1 | Link task, Bot, runtime, worktree, configuration version, build outputs, artifact hashes, bench lease, test results, review and PR; redact secrets; support logs and structured exports. |
-| F19 | Bot learning | P2 | Generate candidate knowledge, skills, tests and troubleshooting cases from completed tasks; deduplicate, validate and review before promotion; never self-elevate permissions or modify mandatory policy without approval. |
-| F20 | Template sharing | P2 | Publish/import sanitized, versioned template bundles; declare dependencies and compatibility; preview updates, verify provenance and prevent secret leakage. |
+| F01 | Docker 部署 | P0 | 固定镜像及依赖版本，以 Compose 启动无界面服务。重建容器后可恢复配置、Bot、资产与任务。默认使用非 root 用户，支持健康检查和优雅退出，并验证客户端连接。 |
+| F02 | 用户设置 | P0 | 可配置执行主机、路径、代理、运行时、工具和凭据引用。设置经校验后持久化，提供诊断信息，导出时排除密钥。 |
+| F03 | Multica 集成 | P0 | 检测并配置 CLI、服务地址、认证、工作区、守护进程和运行时配置。验证协议兼容性，把外部任务 ID 映射到本地任务，回传进度、错误与结果。重复派单只执行一次。 |
+| F04 | 内置 MCP 工具目录 | P0 | 扩展现有 MCP 管理，支持工具版本、安装、配置、测试和按 Bot 授权。默认开放只读操作，写入、刷机和 Shell 操作需显式启用并通过策略检查。 |
+| F05 | Bot 专家模板 | P0 | 可从空白或指定版本的模板创建 Bot，预览身份、指令、知识、技能、MCP 依赖和工作流，单独绑定环境。可将实例脱敏导出为模板，升级时保护实例资产。 |
+| F06 | Bot 工程配置 | P0 | 在现有 Bot 上配置所属领域、上下级及协作关系、负责模块、可用 MCP、Harness、Workflow、台架池和 Multica 映射。 |
+| F07 | 专家资产持久化 | P0 | 用 Git 管理结构化资产，支持树形浏览、编辑、检索、历史、回滚和导入导出。更换运行时后资产仍可用，大型产物和凭据分别存储。 |
+| F08 | 资产解析 | P0 | 按版本解析全局、项目、模板、Bot 和模块资产及其引用。记录来源，为每个任务生成不可变的上下文快照，继承资产不能扩大权限。 |
+| F09 | Bot 协作 | P1 | 向获授权的 Bot 或执行智能体分派结构化任务，传递依赖、状态、产物、错误和取消事件，检测重复调度与循环委派。 |
+| F10 | 项目管理 | P0 | 登记源码根目录、manifest 和固定修订版本，校验 repo 多仓库拓扑。并发任务使用独立工作区，复用可共享的源码对象。 |
+| F11 | 模块管理 | P0 | 为模块登记源码路径、负责 Bot、依赖、编译方法、产物、部署目标、进程、日志及验证方法。识别循环依赖，区分可单独推包与必须整镜像部署的模块。 |
+| F12 | Harness 管理 | P0 | 解析全局、项目、领域、Bot 和模块规则，固定版本，向任务注入适用的上下文、编译和验证方法。发现规则冲突或越权覆盖时阻止执行。 |
+| F13 | 策略执行 | P0 | 在模型之外强制检查可写仓库和路径、工具权限及执行边界。隔离凭据，拦截禁用命令及绕过工具直接修改外部状态的操作，记录审计结果。 |
+| F14 | 台架管理 | P0 | 管理台架配置和驱动，支持 SSH、ADB、Telnet、BMP 和 SCP 连接配置。按能力和健康状态排队分配独占租约，任务结束后清理，异常后可恢复。刷机需单独授权。 |
+| F15 | Workflow 设计器 | P1 | 可视化编辑系统、领域和模块三级流程。支持 Bot、Agent、MCP、脚本、编译、部署、测试、条件、并行、审批、评审和交付节点。校验流程图后生成可执行定义，复用 Orca 编排能力。 |
+| F16 | 任务生命周期 | P1 | 本地任务与 Multica 任务共用持久化状态机。支持有限重试、取消、续跑、故障分类、状态核对、用户反馈和审批。恢复时先核对设备状态，再决定是否继续非幂等部署。 |
+| F17 | 交付门禁 | P0 | 仅当同一代码版本及对应产物通过登记的编译、必需验证和独立评审后，才创建 PR。缺少必要配置时阻止交付，合并由人决定。 |
+| F18 | 执行记录与证据 | P1 | 关联任务、Bot、运行时、工作树、配置版本、编译产物及哈希、台架租约、测试结果、评审和 PR。日志脱敏后支持结构化导出。 |
+| F19 | Bot 经验积累 | P2 | 从已完成任务提取候选知识、技能、测试和排障案例，经过去重、验证及评审后纳入资产。经验更新不能自行提权或改写强制策略。 |
+| F20 | 模板共享 | P2 | 发布和导入脱敏的版本化模板包，声明依赖与兼容范围。导入时校验来源并预览差异，导出时检查凭据泄露。 |
 
-P0 = foundation or mandatory safety capability; P1 = full delivery experience; P2 = growth and reuse. Priorities do not imply all P0 features must land in one PR.
+## 4. 数据与接口约定
 
-## 4. Proposed data and interface contracts
+### 模板与资产
 
-### Bot template and assets
-
-A template has a stable ID, version, role, instructions, asset references, supported runtimes, required tools, workflow references and parameter schema. A Bot instance records its source template version, project bindings, local asset overlay and permission grants. Example portable layout (not an assertion about upstream paths):
+模板声明稳定 ID、版本、角色、指令、资产引用、兼容运行时、必需工具、工作流引用及参数结构。实例记录源模板版本、项目绑定、本地覆盖项和已授予权限。以下为拟议的可移植目录布局，实际路径以源码审查为准。
 
 ```text
 bot-assets/<bot-id>/
@@ -66,50 +62,53 @@ bot-assets/<bot-id>/
   solutions/
 ```
 
-Large logs/build artifacts live in artifact storage with references and hashes. Template updates must not overwrite instance memory or broaden permissions.
+大型日志和编译产物存入产物库，资产中保留引用与哈希。升级模板时保留实例记忆和既有授权边界。
 
-### Task contract
+### 任务接口
 
-Stable internal task ID, optional external provider/ID, Bot ID, project/module references, objective, acceptance criteria, configuration snapshot, attempt ID, status, artifacts and event timestamps. External submissions must be idempotent. Task states include queued, running, waiting_resource, waiting_input, failed, canceled and completed; stage status is tracked separately.
+任务记录内部 ID、可选的外部系统和任务 ID、Bot、项目和模块、目标、验收条件、配置快照、执行尝试 ID、状态、产物和事件时间。外部派单接口要求幂等。任务状态包括排队（`queued`）、运行（`running`）、等待资源（`waiting_resource`）、等待输入（`waiting_input`）、失败（`failed`）、取消（`canceled`）和完成（`completed`）。各阶段单独记录状态。
 
-### Engineering workflow
+### 工程工作流
 
-Resolve harness -> isolate workspace -> analyze/code -> build -> acquire bench (when required) -> deploy/run -> verify -> independent review -> quality gate -> create PR -> report result. Failed validation returns to a bounded repair loop. A new code revision invalidates previous build/test/review evidence as appropriate. The PR credential belongs to a controlled delivery service, not an unrestricted coding worker.
+1. 解析 Harness，锁定源码和配置版本，为任务分配隔离工作区。
+2. 分析需求、修改代码，按模块登记的方法编译并记录产物哈希。
+3. 按需获取台架，部署并运行产物，执行验证并收集证据。
+4. 由独立评审者审查变更。验证失败时进入有次数上限的修复循环。代码或产物变化后，重新执行受影响的编译、验证和评审。
+5. 由交付服务核对门禁，使用专用凭据创建 PR 并回传结果。编码进程无权直接使用交付凭据。
 
-### MCP catalog
+### MCP 工具目录
 
-Candidate tools: repository, harness, build, bench, ADB, BMP, SCP, flash, logs, verification, Bot, assets, Multica and delivery. These are proposed catalog entries, not claims that all implementations exist. Reuse upstream implementations and existing approved tools first.
+候选条目涵盖仓库、Harness、编译、台架、ADB、BMP、SCP、刷机、日志、验证、Bot、资产、Multica 和交付。实施前逐项核对上游已有实现和已批准工具。
 
-## 5. Development sequence and PR boundaries
+## 5. 开发顺序与 PR 范围
 
-| Milestone | Scope | Exit criteria |
+| 里程碑 | 范围 | 完成条件 |
 |---|---|---|
-| M0 | Fork, plan, upstream audit | Record baseline SHA, license, source extension points and existing feature gaps; run baseline build/tests where feasible. |
-| M1 | F01 Docker | Reproducible headless container smoke test, persistent volumes, health check and documented client connection. |
-| M2 | F02/F04 settings and MCP | Persist settings safely; catalog registration, permission checks, diagnostics; no regression to existing MCP behavior. |
-| M3 | F05/F06/F07/F08 templates and assets | Create two independent Bots from one template; edit, export/import and restore assets; prove template update does not clobber instance data. |
-| M4 | F03 Multica | Demonstrate one external task with idempotent dispatch and state/result round trip; standalone mode remains usable. |
-| M5 | F10/F11/F12/F13/F14/F17 engineering foundation | Synthetic multi-repo project and mock bench; demonstrate correct rule resolution, exclusive lease, rejected unauthorized writes and blocked premature PR. |
-| M6 | F09/F15/F16/F18 delivery | End-to-end synthetic task, failure repair, restart recovery, cancellation, review, evidence and PR; then approved hardware POC. |
-| M7 | F19/F20 | Reviewed learning candidates and sanitized template sharing. |
+| M0 | Fork、计划与上游审查 | 记录基线 SHA、许可证、源码扩展点与功能缺口，在条件允许时运行基线构建和测试。 |
+| M1 | F01 Docker | 可复现无界面容器冒烟测试，验证持久卷和健康检查，记录客户端连接方式。 |
+| M2 | F02、F04 设置与 MCP | 设置可安全保存，工具可注册、授权及诊断，原有 MCP 行为通过回归验证。 |
+| M3 | F05–F08 模板与资产 | 用同一模板创建两个独立 Bot，完成资产编辑、导出、导入和恢复，验证升级模板后实例数据完整。 |
+| M4 | F03 Multica | 用一个外部任务验证幂等派发、状态回传和结果回传，同时验证独立运行模式。 |
+| M5 | F10–F14、F17 工程基础 | 在模拟多仓库项目和模拟台架上验证规则继承、独占租约、越权写入拦截，以及证据不足时阻止创建 PR。 |
+| M6 | F09、F15、F16、F18 端到端交付 | 用模拟任务验证修复、重启恢复、取消、评审、证据和 PR，再在获授权的真实硬件上做概念验证。 |
+| M7 | F19、F20 经验与共享 | 候选经验经过评审，脱敏模板可共享和复用。 |
 
-Suggested first implementation PR: Docker/server feasibility and smoke test. If upstream already supports headless Docker, extend or document that implementation instead of duplicating it. Do not bundle unrelated rebranding into this PR.
+首个实现 PR 建议验证 Docker 服务端及客户端连接。若上游已有容器方案，先运行冒烟测试，再补齐部署或文档缺口。品牌调整另行讨论。
 
-## 6. Test and release policy
+## 6. 测试与发布
 
-- One focused feature branch and PR per coherent change; no automatic merge.
-- Add unit tests for schemas, asset resolution, policy decisions and task transitions; integration tests for persistence, restart, Multica protocol and mock hardware; end-to-end tests for standalone and managed paths.
-- Test parallel tasks for workspace isolation, duplicate submissions, bench lease contention, cancellation and stale evidence.
-- Run upstream regression tests and record baseline versus changed behavior; verify actual physical hardware only with explicit authorization.
-- Default bind to localhost or authenticated endpoint; use scoped credentials, no privileged Docker or unrestricted Docker socket mount by default; redact sensitive logs.
-- Version configuration schemas and define migrations/backup/rollback for persistent data. Preserve upstream license and notices.
+- 每个独立变更使用单独分支和 PR，由人评审、合并。
+- 单元测试覆盖数据结构、资产解析、策略和状态转换。集成测试覆盖持久化、重启、Multica 协议和模拟硬件。端到端测试覆盖本地与外部派单。
+- 并发测试覆盖工作区隔离、重复提交、台架争用、取消和过期证据。运行上游回归测试，记录相对基线的变化。真实硬件验证需明确授权。
+- 服务默认监听本机或使用已认证端点。凭据按用途授权，日志脱敏，默认关闭特权容器和无限制 Docker 套接字挂载。
+- 配置结构实行版本管理，为持久数据提供迁移、备份和回滚方案，保留上游许可证和声明。
 
-## 7. Open decisions / audit questions
+## 7. 待确认事项
 
-- Final product name and repository visibility strategy (a public upstream fork normally remains public).
-- Actual Orca server/headless, Web client, Bot storage, orchestration, MCP and workspace extension points at the pinned revision.
-- Whether Multica custom runtime can transport task lifecycle and cancellation directly or needs an adapter.
-- Storage backend, multi-user authentication and worker isolation requirements for Docker deployments.
-- Which existing engineering tools may be safely reused under their licenses and organization policy.
+- 最终产品名称和仓库可见性策略，公开上游的 Fork 通常也公开。
+- 固定版本中，服务端无界面运行、Web 客户端、Bot 存储、编排、MCP 和工作区分别有哪些可复用的扩展点？
+- Multica 自定义运行时能否直接回传任务状态及取消事件，还是需要适配器？
+- Docker 部署需要哪种存储后端、多用户认证和执行进程隔离方式？
+- 根据许可证和组织政策，哪些已有工程工具可以复用？
 
-This is a proposed feature plan, not a claim that any feature has been implemented or tested. Update it after the source audit and keep feature status linked to actual commits and PRs.
+源码审查后更新计划，各项实现和验证状态以对应提交、PR 和测试记录为准。
